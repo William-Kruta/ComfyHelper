@@ -62,6 +62,19 @@ comfyhelper run workflow.json \
   --vae ae.safetensors
 ```
 
+Override ControlNet and image scaling nodes:
+
+```bash
+comfyhelper run workflow.json \
+  --controlnet-model sdxl_controlnet_promax.safetensors \
+  --controlnet-strength 0.7 \
+  --controlnet-start-percent 0 \
+  --controlnet-end-percent 0.7 \
+  --image-scale-upscale-method nearest-exact \
+  --image-scale-megapixels 1.0 \
+  --image-scale-resolution-steps 1
+```
+
 ## Python Usage
 
 ```python
@@ -112,6 +125,9 @@ Loader edits:
 - `set_clip(name)` for `CLIPLoader.clip_name`
 - `set_clips(names)` for `CLIPLoader`, `DualCLIPLoader`, `TripleCLIPLoader`, and `QuadrupleCLIPLoader`
 - `set_vae(name)` for `VAELoader.vae_name`
+- `set_controlnet_model(name)` for `ControlNetLoader.control_net_name`
+- `set_apply_controlnet(strength=None, start_percent=None, end_percent=None)` for `ControlNetApplyAdvanced`
+- `set_image_scale_to_total_pixels(upscale_method=None, megapixels=None, resolution_steps=None)` for `ImageScaleToTotalPixels`
 - `set_lora(name, strength=1.0)`
 - `set_loras([(name, strength), ...])`
 

@@ -59,6 +59,34 @@ def run(
     ),
     clip: Optional[list[str]] = typer.Option(None, help="CLIP filename"),
     vae: Optional[str] = typer.Option(None, help="VAE filename"),
+    controlnet_model: Optional[str] = typer.Option(
+        None,
+        help="ControlNet model filename",
+    ),
+    controlnet_strength: Optional[float] = typer.Option(
+        None,
+        help="Apply ControlNet strength",
+    ),
+    controlnet_start_percent: Optional[float] = typer.Option(
+        None,
+        help="Apply ControlNet start percent",
+    ),
+    controlnet_end_percent: Optional[float] = typer.Option(
+        None,
+        help="Apply ControlNet end percent",
+    ),
+    image_scale_upscale_method: Optional[str] = typer.Option(
+        None,
+        help="ImageScaleToTotalPixels upscale method",
+    ),
+    image_scale_megapixels: Optional[float] = typer.Option(
+        None,
+        help="ImageScaleToTotalPixels target megapixels",
+    ),
+    image_scale_resolution_steps: Optional[int] = typer.Option(
+        None,
+        help="ImageScaleToTotalPixels resolution steps",
+    ),
     lora: Optional[list[str]] = typer.Option(None, help="LoRA filename"),
     lora_strength: Optional[list[float]] = typer.Option(None, help="LoRA strength"),
     host: str = typer.Option("localhost", help="ComfyUI host"),
@@ -106,6 +134,28 @@ def run(
         workflow.set_clips(clip)
     if vae is not None:
         workflow.set_vae(vae)
+    if controlnet_model is not None:
+        workflow.set_controlnet_model(controlnet_model)
+    if (
+        controlnet_strength is not None
+        or controlnet_start_percent is not None
+        or controlnet_end_percent is not None
+    ):
+        workflow.set_apply_controlnet(
+            strength=controlnet_strength,
+            start_percent=controlnet_start_percent,
+            end_percent=controlnet_end_percent,
+        )
+    if (
+        image_scale_upscale_method is not None
+        or image_scale_megapixels is not None
+        or image_scale_resolution_steps is not None
+    ):
+        workflow.set_image_scale_to_total_pixels(
+            upscale_method=image_scale_upscale_method,
+            megapixels=image_scale_megapixels,
+            resolution_steps=image_scale_resolution_steps,
+        )
     if lora:
         if not lora_strength:
             strengths = [1.0] * len(lora)

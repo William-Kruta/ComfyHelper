@@ -11,6 +11,7 @@ CLIP_LOADER_FIELDS = {
     "QuadrupleCLIPLoader": ("clip_name1", "clip_name2", "clip_name3", "clip_name4"),
 }
 CLIP_LOADER_TYPES = tuple(CLIP_LOADER_FIELDS)
+APPLY_CONTROLNET_TYPES = ("ControlNetApplyAdvanced",)
 
 
 class Workflow:
@@ -229,6 +230,39 @@ class Workflow:
     def set_vae(self, name: str) -> None:
         self.set_node_input("VAELoader", "vae_name", name)
 
+    def set_controlnet_model(self, name: str) -> None:
+        self.set_node_input("ControlNetLoader", "control_net_name", name)
+
+    def set_apply_controlnet(
+        self,
+        strength: float | None = None,
+        start_percent: float | None = None,
+        end_percent: float | None = None,
+    ) -> None:
+        node_id = self._get_first_existing_node_id(APPLY_CONTROLNET_TYPES)
+        inputs = self._data[node_id]["inputs"]
+        if strength is not None:
+            inputs["strength"] = strength
+        if start_percent is not None:
+            inputs["start_percent"] = start_percent
+        if end_percent is not None:
+            inputs["end_percent"] = end_percent
+
+    def set_image_scale_to_total_pixels(
+        self,
+        upscale_method: str | None = None,
+        megapixels: float | None = None,
+        resolution_steps: int | None = None,
+    ) -> None:
+        node_id = self._get_node_id("ImageScaleToTotalPixels")
+        inputs = self._data[node_id]["inputs"]
+        if upscale_method is not None:
+            inputs["upscale_method"] = upscale_method
+        if megapixels is not None:
+            inputs["megapixels"] = megapixels
+        if resolution_steps is not None:
+            inputs["resolution_steps"] = resolution_steps
+
     def set_lora(self, name: str, strength: float = 1.0) -> None:
         self.set_loras([(name, strength)])
 
@@ -298,6 +332,36 @@ class Workflow:
                 if not (isinstance(ref, list) and ref and ref[0] in self._data):
                     issues.append(
                         f"VAEDecode {node_id!r} has invalid {field!r} input"
+                    )
+
+        for node_id in self._index.get("ImageScaleToTotalPixels", []):
+            inputs = self._data[node_id].get("inputs", {})
+            ref = inputs.get("image")
+            if not (isinstance(ref, list) and ref and ref[0] in self._data):
+                issues.append(
+                    f"ImageScaleToTotalPixels {node_id!r} has invalid 'image' input"
+                )
+
+        for class_type in APPLY_CONTROLNET_TYPES:
+            for node_id in self._index.get(class_type, []):
+                inputs = self._data[node_id].get("inputs", {})
+                for field in ("positive", "negative", "control_net", "image"):
+                    ref = inputs.get(field)
+                    if not (isinstance(ref, list) and ref and ref[0] in self._data):
+                        issues.append(
+                            f"{class_type} {node_id!r} has invalid {field!r} input"
+                        )
+                vae_ref = inputs.get("vae")
+                if (
+                    vae_ref is not None
+                    and not (
+                        isinstance(vae_ref, list)
+                        and vae_ref
+                        and vae_ref[0] in self._data
+                    )
+                ):
+                    issues.append(
+                        f"{class_type} {node_id!r} has invalid 'vae' input"
                     )
 
         for node_id, node in self._data.items():
